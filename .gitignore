@@ -148,3 +148,8 @@ _minted-presentation/
 
 # MacOS
 .DS_Store
+
+# ANTLR generated parser (Task 11)
+project/lang/antlr/
+*.interp
+*.tokens

@@ -24,5 +24,14 @@ jobs:
       - name: Sync dependencies
         run: rye sync
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Generate ANTLR parser
+        run: python scripts/generate_parser.py
+
       - name: Run tests
         run: python scripts/run_tests.py
