@@ -7,13 +7,14 @@ from project.lang.antlr.GraphQueryListener import GraphQueryListener
 from project.lang.antlr.GraphQueryParser import GraphQueryParser
 
 
-class _ErrorCounter(ErrorListener):
+class _SyntaxErrors(ErrorListener):
     def __init__(self):
         super().__init__()
-        self.errors = 0
+        self.first = None
 
     def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e):
-        self.errors += 1
+        if self.first is None:
+            self.first = f"line {line}:{column + 1} {msg}"
 
 
 class _NodesCounter(GraphQueryListener):
@@ -41,19 +42,23 @@ class _ProgramPrinter(GraphQueryListener):
         self.tokens.append("\n")
 
 
-def program_to_tree(program: str) -> tuple[ParserRuleContext, bool]:
-    error_counter = _ErrorCounter()
+def program_to_tree(
+    program: str, *, strict: bool = False
+) -> tuple[GraphQueryParser.ProgContext, bool]:
+    errors = _SyntaxErrors()
 
     lexer = GraphQueryLexer(InputStream(program))
     lexer.removeErrorListeners()
-    lexer.addErrorListener(error_counter)
+    lexer.addErrorListener(errors)
 
     parser = GraphQueryParser(CommonTokenStream(lexer))
     parser.removeErrorListeners()
-    parser.addErrorListener(error_counter)
+    parser.addErrorListener(errors)
 
     tree = parser.prog()
-    return tree, error_counter.errors == 0
+    if strict and errors.first:
+        raise SyntaxError(errors.first)
+    return tree, errors.first is None
 
 
 def nodes_count(tree: ParserRuleContext) -> int:

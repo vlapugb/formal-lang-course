@@ -8,9 +8,9 @@ declare : 'let' VAR 'is' 'graph' ;
 
 bind : 'let' VAR '=' expr ;
 
-remove : 'remove' ('vertex' | 'edge' | 'vertices') expr 'from' VAR ;
+remove : 'remove' kind=('vertex' | 'edge' | 'vertices') expr 'from' VAR ;
 
-add : 'add' ('vertex' | 'edge') expr 'to' VAR ;
+add : 'add' kind=('vertex' | 'edge') expr 'to' VAR ;
 
 expr : NUM | CHAR | VAR | edge_expr | set_expr | regexp | select ;
 
@@ -23,15 +23,17 @@ regexp
     : CHAR
     | VAR
     | '(' regexp ')'
-    | regexp '^' myrange
-    | regexp '.' regexp
-    | regexp '&' regexp
-    | regexp '|' regexp
+    | regexp op='^' myrange
+    | regexp op='.' regexp
+    | regexp op='&' regexp
+    | regexp op='|' regexp
     ;
 
-myrange : '[' NUM '..' NUM? ']' ;
+// The task 12 examples also use [0] for the empty word.
+myrange : '[' lower=NUM (dots='..' upper=NUM? | {$lower.text == "0"}?) ']' ;
 
-select : v_filter? v_filter? 'return' VAR (',' VAR)? 'where' VAR 'reachable' 'from' VAR 'in' VAR 'by' expr ;
+select : v_filter? v_filter? 'return' result+=VAR (',' result+=VAR)?
+         'where' target=VAR 'reachable' 'from' source=VAR 'in' graph=VAR 'by' expr ;
 
 v_filter : 'for' VAR 'in' expr ;
 
